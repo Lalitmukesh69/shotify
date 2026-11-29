@@ -1,23 +1,20 @@
-use iced::widget::{button, container, row, svg, tooltip};
+use iced::widget::{button, container, row, tooltip};
 use iced::{Alignment, Color, Element, Length};
 use shotify_annotate::{AnnotationTool, ShapeMode};
 
 use crate::message::{ColorPickerTarget, Message};
 use crate::state::ShotifyApp;
 use crate::theme::{
-  annotation_icon_button_style, floating_panel_style, parse_hex_to_iced_color, svg_tint_style,
-  swatch_button_style, tokens,
+  annotation_icon_button_style, floating_panel_style, parse_hex_to_iced_color, swatch_button_style,
+  tokens,
 };
 use crate::widgets::common::{divider_v, styled_tooltip};
-use crate::widgets::icons::{
-  arrow_up_right_svg, circle_svg, pen_svg, redo_svg, rotate_ccw_svg, square_svg, step_one_svg,
-  type_svg, undo_svg,
-};
+use crate::widgets::icons::{vector_icon, IconKind};
 
 fn icon_tool_btn<'a>(
   app: &'a ShotifyApp,
   tool: AnnotationTool,
-  icon_handle: svg::Handle,
+  kind: IconKind,
   tip: &'a str,
 ) -> Element<'a, Message> {
   let enabled = app.raw_screenshot.is_some();
@@ -35,16 +32,11 @@ fn icon_tool_btn<'a>(
   };
 
   let btn = button(
-    container(
-      svg(icon_handle)
-        .width(16)
-        .height(16)
-        .style(svg_tint_style(icon_color)),
-    )
-    .width(Length::Fill)
-    .height(Length::Fill)
-    .center_x(Length::Fill)
-    .center_y(Length::Fill),
+    container(vector_icon(kind, 16.0, icon_color))
+      .width(Length::Fill)
+      .height(Length::Fill)
+      .center_x(Length::Fill)
+      .center_y(Length::Fill),
   )
   .on_press_maybe(enabled.then_some(Message::SelectAnnotationTool(next)))
   .padding(0)
@@ -63,16 +55,16 @@ pub fn annotation_toolbar<'a>(app: &'a ShotifyApp) -> Element<'a, Message> {
   let has_annotations = !app.annotations.document.is_empty();
   let active_color = parse_hex_to_iced_color(&app.annotations.active_color, t.accent_purple);
 
-  let shape_icon = match app.annotations.shape_mode {
-    ShapeMode::Rect => square_svg(),
-    ShapeMode::Ellipse => circle_svg(),
+  let shape_kind = match app.annotations.shape_mode {
+    ShapeMode::Rect => IconKind::Square,
+    ShapeMode::Ellipse => IconKind::Circle,
   };
 
   let mut bar = row![
-    icon_tool_btn(app, AnnotationTool::Pen, pen_svg(), "Pen"),
-    icon_tool_btn(app, AnnotationTool::Text, type_svg(), "Text"),
-    icon_tool_btn(app, AnnotationTool::Arrow, arrow_up_right_svg(), "Arrow"),
-    icon_tool_btn(app, AnnotationTool::Shape, shape_icon, "Shape"),
+    icon_tool_btn(app, AnnotationTool::Pen, IconKind::Pen, "Pen"),
+    icon_tool_btn(app, AnnotationTool::Text, IconKind::Type, "Text"),
+    icon_tool_btn(app, AnnotationTool::Arrow, IconKind::ArrowUpRight, "Arrow"),
+    icon_tool_btn(app, AnnotationTool::Shape, shape_kind, "Shape"),
   ]
   .spacing(4)
   .align_y(Alignment::Center);
@@ -85,16 +77,15 @@ pub fn annotation_toolbar<'a>(app: &'a ShotifyApp) -> Element<'a, Message> {
       row![
         tooltip(
           button(
-            container(
-              svg(square_svg())
-                .width(14)
-                .height(14)
-                .style(svg_tint_style(if rect_active {
-                  Color::WHITE
-                } else {
-                  t.text_primary
-                })),
-            )
+            container(vector_icon(
+              IconKind::Square,
+              14.0,
+              if rect_active {
+                Color::WHITE
+              } else {
+                t.text_primary
+              },
+            ))
             .width(Length::Fill)
             .height(Length::Fill)
             .center_x(Length::Fill)
@@ -110,16 +101,15 @@ pub fn annotation_toolbar<'a>(app: &'a ShotifyApp) -> Element<'a, Message> {
         ),
         tooltip(
           button(
-            container(
-              svg(circle_svg())
-                .width(14)
-                .height(14)
-                .style(svg_tint_style(if circle_active {
-                  Color::WHITE
-                } else {
-                  t.text_primary
-                })),
-            )
+            container(vector_icon(
+              IconKind::Circle,
+              14.0,
+              if circle_active {
+                Color::WHITE
+              } else {
+                t.text_primary
+              },
+            ))
             .width(Length::Fill)
             .height(Length::Fill)
             .center_x(Length::Fill)
@@ -169,16 +159,15 @@ pub fn annotation_toolbar<'a>(app: &'a ShotifyApp) -> Element<'a, Message> {
 
   let undo_btn = tooltip(
     button(
-      container(
-        svg(undo_svg())
-          .width(15)
-          .height(15)
-          .style(svg_tint_style(if can_undo {
-            t.text_primary
-          } else {
-            t.text_disabled
-          })),
-      )
+      container(vector_icon(
+        IconKind::Undo,
+        15.0,
+        if can_undo {
+          t.text_primary
+        } else {
+          t.text_disabled
+        },
+      ))
       .width(Length::Fill)
       .height(Length::Fill)
       .center_x(Length::Fill)
@@ -195,16 +184,15 @@ pub fn annotation_toolbar<'a>(app: &'a ShotifyApp) -> Element<'a, Message> {
 
   let redo_btn = tooltip(
     button(
-      container(
-        svg(redo_svg())
-          .width(15)
-          .height(15)
-          .style(svg_tint_style(if can_redo {
-            t.text_primary
-          } else {
-            t.text_disabled
-          })),
-      )
+      container(vector_icon(
+        IconKind::Redo,
+        15.0,
+        if can_redo {
+          t.text_primary
+        } else {
+          t.text_disabled
+        },
+      ))
       .width(Length::Fill)
       .height(Length::Fill)
       .center_x(Length::Fill)
@@ -221,16 +209,15 @@ pub fn annotation_toolbar<'a>(app: &'a ShotifyApp) -> Element<'a, Message> {
 
   let clear_btn = tooltip(
     button(
-      container(
-        svg(rotate_ccw_svg())
-          .width(15)
-          .height(15)
-          .style(svg_tint_style(if can_clear {
-            t.text_primary
-          } else {
-            t.text_disabled
-          })),
-      )
+      container(vector_icon(
+        IconKind::RotateCcw,
+        15.0,
+        if can_clear {
+          t.text_primary
+        } else {
+          t.text_disabled
+        },
+      ))
       .width(Length::Fill)
       .height(Length::Fill)
       .center_x(Length::Fill)
@@ -249,7 +236,7 @@ pub fn annotation_toolbar<'a>(app: &'a ShotifyApp) -> Element<'a, Message> {
     .push(icon_tool_btn(
       app,
       AnnotationTool::StepBadge,
-      step_one_svg(),
+      IconKind::StepOne,
       "Step Badge",
     ))
     .push(container(divider_v(mode, 20.0)).padding([0, 3]))
