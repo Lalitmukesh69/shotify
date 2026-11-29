@@ -1,16 +1,15 @@
 use iced::border::Radius;
-use iced::widget::{button, column, container, mouse_area, row, slider, svg, text, tooltip};
+use iced::widget::{button, column, container, mouse_area, row, slider, text, tooltip};
 use iced::{Alignment, Color, Element, Length};
 use shotify_export::ExportFormat;
 
 use crate::message::{ExportActionKind, Message};
 use crate::state::ShotifyApp;
 use crate::theme::{
-  dark_slider_style, footer_action_button_style, modal_panel_style, pill_button_style,
-  svg_tint_style, tokens,
+  dark_slider_style, footer_action_button_style, modal_panel_style, pill_button_style, tokens,
 };
 use crate::widgets::common::styled_tooltip;
-use crate::widgets::icons::{chevron_down_svg, folder_svg, trash_svg};
+use crate::widgets::icons::{vector_icon, IconKind};
 
 const SCALES: &[(f64, &str)] = &[
   (0.5, "0.5x"),
@@ -62,14 +61,15 @@ pub fn export_footer<'a>(app: &'a ShotifyApp) -> Element<'a, Message> {
       } else {
         t.text_primary
       }),
-      svg(chevron_down_svg())
-        .width(13)
-        .height(13)
-        .style(svg_tint_style(if drawer_active {
+      vector_icon(
+        IconKind::ChevronDown,
+        13.0,
+        if drawer_active {
           Color::WHITE
         } else {
           t.text_secondary
-        })),
+        },
+      ),
     ]
     .spacing(5)
     .align_y(Alignment::Center),
@@ -142,16 +142,11 @@ pub fn export_footer<'a>(app: &'a ShotifyApp) -> Element<'a, Message> {
       }),
     tooltip(
       button(
-        container(
-          svg(folder_svg())
-            .width(14)
-            .height(14)
-            .style(svg_tint_style(Color::WHITE)),
-        )
-        .width(Length::Fill)
-        .height(Length::Fill)
-        .center_x(Length::Fill)
-        .center_y(Length::Fill),
+        container(vector_icon(IconKind::Folder, 14.0, Color::WHITE))
+          .width(Length::Fill)
+          .height(Length::Fill)
+          .center_x(Length::Fill)
+          .center_y(Length::Fill),
       )
       .on_press(Message::PickSaveFolderRequested)
       .padding([0, 9])
@@ -175,16 +170,15 @@ pub fn export_footer<'a>(app: &'a ShotifyApp) -> Element<'a, Message> {
 
   let clear_btn = tooltip(
     button(
-      container(
-        svg(trash_svg())
-          .width(13)
-          .height(13)
-          .style(svg_tint_style(if has_image {
-            t.text_secondary
-          } else {
-            t.text_disabled
-          })),
-      )
+      container(vector_icon(
+        IconKind::Trash,
+        13.0,
+        if has_image {
+          t.text_secondary
+        } else {
+          t.text_disabled
+        },
+      ))
       .width(Length::Fill)
       .height(Length::Fill)
       .center_x(Length::Fill)
