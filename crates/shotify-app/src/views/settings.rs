@@ -1,7 +1,7 @@
 use iced::border::Radius;
 use iced::widget::{
-  button, checkbox, column, container, horizontal_space, mouse_area, pick_list, responsive, row,
-  scrollable, svg, text, tooltip,
+  button, checkbox, column, container, horizontal_space, image as iced_image, mouse_area,
+  pick_list, responsive, row, scrollable, text, tooltip,
 };
 use iced::{Alignment, Border, Color, Element, Length, Size};
 
@@ -13,13 +13,11 @@ use crate::state::ShotifyApp;
 use crate::theme::{
   checkbox_style, edition_badge_style, ghost_button_style, minimal_scrollbar_direction,
   modal_panel_style, pick_list_menu_style, pick_list_style, pill_button_style,
-  purple_primary_button_style, settings_section_card_style, subtle_scrollable_style,
-  svg_tint_style, tokens, ThemeMode,
+  purple_primary_button_style, settings_section_card_style, subtle_scrollable_style, tokens,
+  ThemeMode,
 };
 use crate::widgets::common::{divider_h, styled_tooltip};
-use crate::widgets::icons::rotate_ccw_muted_svg;
-
-static RUST_LOGO_SVG: &[u8] = include_bytes!("../../../../assets/logo-rust.svg");
+use crate::widgets::icons::{rust_app_logo_handle, vector_icon, IconKind};
 
 fn general_toggle_row<'a>(
   mode: ThemeMode,
@@ -110,12 +108,7 @@ fn shortcut_setting_row<'a>(
     .style(pill_button_style(mode, is_recording, 6.0));
 
   let reset_btn = tooltip(
-    button(
-      svg(rotate_ccw_muted_svg())
-        .width(12)
-        .height(12)
-        .style(svg_tint_style(t.text_muted)),
-    )
+    button(vector_icon(IconKind::RotateCcw, 12.0, t.text_muted))
     .on_press(Message::ResetShortcutField(field))
     .padding([6, 7])
     .style(pill_button_style(mode, false, 6.0)),
@@ -365,9 +358,7 @@ fn settings_modal_for_size<'a>(app: &'a ShotifyApp, avail: Size) -> Element<'a, 
     column![
       row![
         row![
-          svg(svg::Handle::from_memory(RUST_LOGO_SVG))
-            .width(20)
-            .height(20),
+          iced_image(rust_app_logo_handle()).width(20).height(20),
           text(format!("shotify-rust v{} · {tray_status}", env!("CARGO_PKG_VERSION")))
             .size(12)
             .color(t.text_secondary),
