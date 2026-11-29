@@ -1,7 +1,7 @@
 use iced::border::Radius;
 use iced::widget::{
   button, checkbox, column, container, horizontal_space, image as iced_image, pick_list, row,
-  scrollable, svg, text, text_input, tooltip,
+  scrollable, text, text_input, tooltip,
 };
 use iced::{Alignment, Border, Color, ContentFit, Element, Length};
 use shotify_core::{AspectMode, AspectRatioPreset, RATIO_OPTIONS};
@@ -12,16 +12,14 @@ use crate::theme::{
   checkbox_style, chrome_sidebar_style, ghost_button_style, input_style,
   minimal_scrollbar_direction, parse_hex_to_iced_color, pick_list_menu_style, pick_list_style,
   pill_button_style, readout_chip_style, sidebar_section_card_style, subtle_scrollable_style,
-  svg_tint_style, swatch_button_style, thumb_tile_button_style, tokens, validated_input_style,
-  ThemeMode,
+  swatch_button_style, thumb_tile_button_style, tokens, validated_input_style, ThemeMode,
 };
 use crate::widgets::backgrounds_panel::backgrounds_panel;
 use crate::widgets::common::{card_section_header, divider_h, styled_tooltip};
 use crate::widgets::icons::{
-  chevron_down_svg, chevron_right_svg, mockup_mac_dark_handle, mockup_mac_light_handle,
-  mockup_safari_dark_handle, mockup_win_dark_handle, mockup_win_light_handle,
-  rotate_ccw_muted_svg, shadow_ambient_handle, shadow_custom_handle, shadow_heavy_handle,
-  shadow_hug_handle,
+  mockup_mac_dark_handle, mockup_mac_light_handle, mockup_safari_dark_handle,
+  mockup_win_dark_handle, mockup_win_light_handle, shadow_ambient_handle, shadow_custom_handle,
+  shadow_heavy_handle, shadow_hug_handle, vector_icon, IconKind,
 };
 use crate::widgets::slider::{inline_f64_slider, inline_f64_slider_with_readout};
 
@@ -169,14 +167,15 @@ pub fn sidebar<'a>(app: &'a ShotifyApp) -> Element<'a, Message> {
       } else {
         t.text_primary
       }),
-      svg(chevron_down_svg())
-        .width(13)
-        .height(13)
-        .style(svg_tint_style(if app.ratio_menu_open {
+      vector_icon(
+        IconKind::ChevronDown,
+        13.0,
+        if app.ratio_menu_open {
           Color::WHITE
         } else {
           t.text_secondary
-        })),
+        },
+      ),
     ]
     .spacing(7)
     .align_y(Alignment::Center),
@@ -579,14 +578,15 @@ pub fn sidebar<'a>(app: &'a ShotifyApp) -> Element<'a, Message> {
         .width(Length::Fill),
       button(
         row![
-          svg(rotate_ccw_muted_svg())
-            .width(11)
-            .height(11)
-            .style(svg_tint_style(if has_mockup {
+          vector_icon(
+            IconKind::RotateCcw,
+            11.0,
+            if has_mockup {
               t.text_muted
             } else {
               t.text_disabled
-            })),
+            },
+          ),
           text("Reset").size(11).color(if has_mockup {
             t.text_muted
           } else {
@@ -752,9 +752,9 @@ pub fn sidebar<'a>(app: &'a ShotifyApp) -> Element<'a, Message> {
 
   // 5) Collapsible "More position settings" Claude disclosure card (single-level card + hairline divider)
   let more_chevron = if app.more_position_open {
-    chevron_down_svg()
+    IconKind::ChevronDown
   } else {
-    chevron_right_svg()
+    IconKind::ChevronRight
   };
 
   let has_3d_offsets = app.options.tilt.x.abs() > 0.1
@@ -786,10 +786,7 @@ pub fn sidebar<'a>(app: &'a ShotifyApp) -> Element<'a, Message> {
       )
       .padding([2, 7])
       .style(readout_chip_style(mode, has_3d_offsets)),
-      svg(more_chevron)
-        .width(14)
-        .height(14)
-        .style(svg_tint_style(t.text_secondary)),
+      vector_icon(more_chevron, 14.0, t.text_secondary),
     ]
     .spacing(6)
     .align_y(Alignment::Center),
