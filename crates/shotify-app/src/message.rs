@@ -5,7 +5,9 @@ use iced::widget::image::Handle as ImageHandle;
 use iced::{window, Point, Size};
 use image::RgbaImage;
 use shotify_annotate::{AnnotationTool, ShapeMode};
-use shotify_core::{AspectMode, BlobGradientConfig, CompositionTree, GradientPreset};
+use shotify_core::{
+  AspectMode, BlobGradientConfig, CompositionTree, GradientPreset, SystemWallpaperItem,
+};
 use shotify_export::{ExportFormat, ExportOutcome};
 
 use crate::config::{Language, WallpaperTab};
@@ -107,6 +109,7 @@ pub enum Message {
   ClearCanvas,
 
   // Background thumbnail cache updates & popover triggers
+  SystemWallpapersDiscovered(Vec<SystemWallpaperItem>),
   GradientThumbsGenerated(HashMap<String, ImageHandle>),
   AutoThumbsGenerated(HashMap<u32, ImageHandle>),
   SystemWallpaperThumbsLoaded(HashMap<PathBuf, ImageHandle>),
