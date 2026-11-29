@@ -1,4 +1,4 @@
-use iced::widget::{button, column, container, row, slider, svg, text, text_input, tooltip};
+use iced::widget::{button, column, container, row, slider, text, text_input, tooltip};
 use iced::{Alignment, Color, Element, Length};
 
 use crate::config::WallpaperTab;
@@ -6,11 +6,11 @@ use crate::message::{ColorPickerTarget, Message};
 use crate::state::ShotifyApp;
 use crate::theme::{
   dark_slider_style, parse_hex_to_iced_color, pill_button_style, sidebar_section_card_style,
-  svg_tint_style, swatch_button_style, tab_pill_button_style, tab_rail_style, tokens,
-  validated_input_style, ThemeMode,
+  swatch_button_style, tab_pill_button_style, tab_rail_style, tokens, validated_input_style,
+  ThemeMode,
 };
 use crate::widgets::common::{card_section_header, divider_h, styled_tooltip};
-use crate::widgets::icons::upload_svg;
+use crate::widgets::icons::{vector_icon, IconKind};
 use crate::widgets::wallpaper_grid::wallpaper_grid;
 
 fn tab_button<'a>(
@@ -86,10 +86,7 @@ pub fn backgrounds_panel<'a>(app: &'a ShotifyApp) -> Element<'a, Message> {
   let upload_btn = button(
     container(
       row![
-        svg(upload_svg())
-          .width(13)
-          .height(13)
-          .style(svg_tint_style(t.text_secondary)),
+        vector_icon(IconKind::Upload, 13.0, t.text_secondary),
         text("Upload custom wallpaper").size(12).color(t.text_primary),
       ]
       .spacing(6)
