@@ -1,5 +1,5 @@
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use tokio::sync::mpsc::UnboundedSender;
 use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
@@ -93,12 +93,16 @@ fn install_tray_event_handlers(tx: UnboundedSender<PlatformCommand>) {
 }
 
 /// Initialize the native system tray icon (with red-tinted logo) and bridge menu events to `tx`.
-/// Gracefully degrades on Linux sessions without a tray host so startup never aborts.
-pub fn initialize_tray(tx: UnboundedSender<PlatformCommand>) -> TrayHolder {
+/// When `wait_for_readiness` is `false` (normal visible startup), Linux GTK/AppIndicator setup runs
+/// completely asynchronously off the startup path and notifies via `PlatformCommand::TrayAvailabilityChanged`.
+pub fn initialize_tray(
+  tx: UnboundedSender<PlatformCommand>,
+  wait_for_readiness: bool,
+) -> TrayHolder {
   let _ = &Arc::new(AtomicBool::new(false));
   let _ = Ordering::SeqCst;
 
-  install_tray_event_handlers(tx);
+  install_tray_event_handlers(tx.clone());
 
   #[cfg(target_os = "linux")]
   {
@@ -111,6 +115,7 @@ pub fn initialize_tray(tx: UnboundedSender<PlatformCommand>) -> TrayHolder {
       .spawn(move || {
         if gtk::init().is_err() {
           let _ = ready_tx.send(false);
+          let _ = tx.send(PlatformCommand::TrayAvailabilityChanged(false));
           return;
         }
 
@@ -118,6 +123,7 @@ pub fn initialize_tray(tx: UnboundedSender<PlatformCommand>) -> TrayHolder {
           Ok(i) => i,
           Err(_) => {
             let _ = ready_tx.send(false);
+            let _ = tx.send(PlatformCommand::TrayAvailabilityChanged(false));
             return;
           }
         };
@@ -125,6 +131,7 @@ pub fn initialize_tray(tx: UnboundedSender<PlatformCommand>) -> TrayHolder {
           Ok(m) => m,
           Err(_) => {
             let _ = ready_tx.send(false);
+            let _ = tx.send(PlatformCommand::TrayAvailabilityChanged(false));
             return;
           }
         };
@@ -138,11 +145,13 @@ pub fn initialize_tray(tx: UnboundedSender<PlatformCommand>) -> TrayHolder {
           Err(err) => {
             tracing::warn!("[tray] system tray host unavailable: {err}");
             let _ = ready_tx.send(false);
+            let _ = tx.send(PlatformCommand::TrayAvailabilityChanged(false));
             return;
           }
         };
 
         let _ = ready_tx.send(true);
+        let _ = tx.send(PlatformCommand::TrayAvailabilityChanged(true));
         while !thread_stop.load(Ordering::SeqCst) {
           while gtk::events_pending() {
             gtk::main_iteration_do(false);
@@ -154,21 +163,29 @@ pub fn initialize_tray(tx: UnboundedSender<PlatformCommand>) -> TrayHolder {
 
     match join {
       Ok(handle) => {
-        let ok = ready_rx
-          .recv_timeout(std::time::Duration::from_secs(2))
-          .unwrap_or(false);
-        if ok {
-          TrayHolder {
-            available: true,
-            stop_flag: Some(stop_flag),
-            gtk_thread: Some(handle),
+        if wait_for_readiness {
+          let ok = ready_rx
+            .recv_timeout(std::time::Duration::from_secs(2))
+            .unwrap_or(false);
+          if ok {
+            TrayHolder {
+              available: true,
+              stop_flag: Some(stop_flag),
+              gtk_thread: Some(handle),
+            }
+          } else {
+            stop_flag.store(true, Ordering::SeqCst);
+            TrayHolder {
+              available: false,
+              stop_flag: None,
+              gtk_thread: None,
+            }
           }
         } else {
-          stop_flag.store(true, Ordering::SeqCst);
           TrayHolder {
             available: false,
-            stop_flag: None,
-            gtk_thread: None,
+            stop_flag: Some(stop_flag),
+            gtk_thread: Some(handle),
           }
         }
       }
@@ -182,6 +199,7 @@ pub fn initialize_tray(tx: UnboundedSender<PlatformCommand>) -> TrayHolder {
 
   #[cfg(not(target_os = "linux"))]
   {
+    let _ = (wait_for_readiness, tx);
     let icon = match load_rust_tray_icon() {
       Ok(i) => i,
       Err(err) => {
@@ -220,5 +238,39 @@ pub fn initialize_tray(tx: UnboundedSender<PlatformCommand>) -> TrayHolder {
         }
       }
     }
+  }
+}
+
+static TRAY_STARTED: AtomicBool = AtomicBool::new(false);
+static TRAY_SLOT: Mutex<Option<TrayHolder>> = Mutex::new(None);
+
+/// Starts the tray controller once, storing it globally until `shutdown_global_tray()`.
+pub fn initialize_global_tray(tx: UnboundedSender<PlatformCommand>, wait_for_readiness: bool) -> bool {
+  if TRAY_STARTED.swap(true, Ordering::SeqCst) {
+    return TRAY_SLOT
+      .lock()
+      .ok()
+      .and_then(|g| g.as_ref().map(|h| h.available))
+      .unwrap_or(false);
+  }
+  let holder = initialize_tray(tx, wait_for_readiness);
+  let avail = holder.available;
+  if let Ok(mut slot) = TRAY_SLOT.lock() {
+    *slot = Some(holder);
+  }
+  avail
+}
+
+/// Ensures the system tray is started asynchronously after window #1 has mapped.
+pub fn ensure_tray_initialized_async(tx: UnboundedSender<PlatformCommand>) {
+  if !TRAY_STARTED.load(Ordering::Acquire) {
+    let _ = initialize_global_tray(tx, false);
+  }
+}
+
+/// Joins/drops any active global tray holder on clean exit.
+pub fn shutdown_global_tray() {
+  if let Ok(mut slot) = TRAY_SLOT.lock() {
+    drop(slot.take());
   }
 }
