@@ -28,6 +28,7 @@ shotify-annotate = { path = "../shotify-annotate" }
 shotify-core = { path = "../shotify-core" }
 shotify-export = { path = "../shotify-export" }
 thiserror.workspace = true
+tiny-skia.workspace = true
 tokio.workspace = true
 toml.workspace = true
 tracing.workspace = true
