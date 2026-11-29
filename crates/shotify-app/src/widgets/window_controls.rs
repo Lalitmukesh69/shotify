@@ -1,19 +1,15 @@
-use iced::widget::{button, column, container, horizontal_space, mouse_area, row, svg, text, tooltip};
+use iced::widget::{button, column, container, horizontal_space, mouse_area, row, text, tooltip};
 use iced::{Alignment, Element, Length};
 
 use crate::message::Message;
 use crate::state::ShotifyApp;
-use crate::theme::{
-  svg_tint_style, tokens, window_control_button_style, window_titlebar_style,
-};
+use crate::theme::{tokens, window_control_button_style, window_titlebar_style};
 use crate::widgets::common::{divider_h, styled_tooltip};
-use crate::widgets::icons::{
-  window_close_svg, window_maximize_svg, window_minimize_svg, window_restore_svg,
-};
+use crate::widgets::icons::{vector_icon, IconKind};
 
 fn caption_button<'a>(
   app: &'a ShotifyApp,
-  icon: svg::Handle,
+  kind: IconKind,
   tip: &'a str,
   is_close: bool,
   msg: Message,
@@ -22,16 +18,11 @@ fn caption_button<'a>(
   let t = tokens(mode);
 
   let btn = button(
-    container(
-      svg(icon)
-        .width(10)
-        .height(10)
-        .style(svg_tint_style(t.text_secondary)),
-    )
-    .width(Length::Fill)
-    .height(Length::Fill)
-    .center_x(Length::Fill)
-    .center_y(Length::Fill),
+    container(vector_icon(kind, 10.0, t.text_secondary))
+      .width(Length::Fill)
+      .height(Length::Fill)
+      .center_x(Length::Fill)
+      .center_y(Length::Fill),
   )
   .on_press(msg)
   .padding(0)
@@ -59,10 +50,10 @@ pub fn window_title_bar<'a>(app: &'a ShotifyApp) -> Element<'a, Message> {
   )
   .on_press(Message::WindowTitleBarPressed);
 
-  let max_icon = if app.window_maximized {
-    window_restore_svg()
+  let max_kind = if app.window_maximized {
+    IconKind::WindowRestore
   } else {
-    window_maximize_svg()
+    IconKind::WindowMaximize
   };
   let max_tip = if app.window_maximized {
     "Restore"
@@ -71,9 +62,9 @@ pub fn window_title_bar<'a>(app: &'a ShotifyApp) -> Element<'a, Message> {
   };
 
   let controls = row![
-    caption_button(app, window_minimize_svg(), "Minimize", false, Message::WindowMinimize),
-    caption_button(app, max_icon, max_tip, false, Message::WindowToggleMaximize),
-    caption_button(app, window_close_svg(), "Close", true, Message::WindowCloseButton),
+    caption_button(app, IconKind::WindowMinimize, "Minimize", false, Message::WindowMinimize),
+    caption_button(app, max_kind, max_tip, false, Message::WindowToggleMaximize),
+    caption_button(app, IconKind::WindowClose, "Close", true, Message::WindowCloseButton),
   ]
   .spacing(3)
   .align_y(Alignment::Center);
