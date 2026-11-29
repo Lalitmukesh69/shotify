@@ -1,14 +1,14 @@
 use iced::border::Radius;
 use iced::widget::{
-  button, column, container, horizontal_space, row, stack, svg, text, tooltip, vertical_space,
+  button, column, container, horizontal_space, row, stack, text, tooltip, vertical_space,
 };
 use iced::{Alignment, Border, Element, Length};
 
 use crate::message::Message;
 use crate::state::ShotifyApp;
 use crate::theme::{
-  canvas_backdrop_style, footer_action_button_style, ghost_button_style, svg_tint_style,
-  toast_style, tokens, ThemeMode,
+  canvas_backdrop_style, footer_action_button_style, ghost_button_style, toast_style, tokens,
+  ThemeMode,
 };
 use crate::views::settings::settings_modal;
 use crate::widgets::annotation_toolbar::annotation_toolbar;
@@ -16,7 +16,7 @@ use crate::widgets::canvas_viewport::canvas_viewport;
 use crate::widgets::color_picker::color_picker_overlay;
 use crate::widgets::common::styled_tooltip;
 use crate::widgets::export_footer::{export_drawer_popover, export_footer};
-use crate::widgets::icons::settings_svg;
+use crate::widgets::icons::{vector_icon, IconKind};
 use crate::widgets::preset_dialog::preset_save_dialog;
 use crate::widgets::preset_selector::preset_selector;
 use crate::widgets::sidebar::sidebar;
@@ -92,10 +92,7 @@ pub fn editor_view<'a>(app: &'a ShotifyApp) -> Element<'a, Message> {
   let settings_btn = tooltip(
     button(
       row![
-        svg(settings_svg())
-          .width(14)
-          .height(14)
-          .style(svg_tint_style(t.text_secondary)),
+        vector_icon(IconKind::Settings, 14.0, t.text_secondary),
         text("Settings").size(12).color(t.text_primary),
       ]
       .spacing(6)
