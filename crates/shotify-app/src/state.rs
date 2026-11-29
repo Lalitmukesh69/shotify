@@ -7,15 +7,14 @@ use iced::{window, Point};
 use image::RgbaImage;
 use shotify_annotate::AnnotationEngine;
 use shotify_core::{
-  default_os_wallpaper_roots, extract_palette_from_rgba_image, generate_algorithm_gradients,
-  generate_auto_gradients, list_system_wallpapers_from_paths, CompositionTree, EditorOptions,
-  GradientPreset, SystemWallpaperItem,
+  extract_palette_from_rgba_image, generate_algorithm_gradients, generate_auto_gradients,
+  CompositionTree, EditorOptions, GradientPreset, SystemWallpaperItem,
 };
 use tokio::sync::mpsc::UnboundedSender;
 
 use crate::config::{
-  load_or_initialize_config, persist_config, BackgroundSelection, Config, Preset, PresetSnapshot,
-  WallpaperTab,
+  load_or_initialize_config, persist_config, BackgroundSelection, Config, LegacyImportReport,
+  Preset, PresetSnapshot, WallpaperTab,
 };
 use crate::message::{ColorPickerTarget, ShortcutFieldKey};
 use crate::platform::shortcuts::GlobalShortcutController;
@@ -150,6 +149,7 @@ pub struct ShotifyApp {
 
   // Phase 5 system integration & updater state
   pub main_window_id: Option<window::Id>,
+  pub platform_services_initialized: bool,
   pub has_been_focused: bool,
   pub window_hidden: bool,
   pub window_maximized: bool,
@@ -177,7 +177,8 @@ impl Default for ShotifyApp {
 
 impl ShotifyApp {
   pub fn new() -> Self {
-    Self::build_with_platform(false, None, None, false)
+    let preloaded = load_or_initialize_config();
+    Self::build_with_platform(false, None, None, false, preloaded)
   }
 
   pub fn boot(
@@ -185,12 +186,14 @@ impl ShotifyApp {
     platform_tx: UnboundedSender<PlatformCommand>,
     launch_cmd: LaunchCommand,
     start_hidden: bool,
+    preloaded_config: (Config, Vec<Preset>, Option<LegacyImportReport>),
   ) -> Self {
     Self::build_with_platform(
       tray_available,
       Some(platform_tx),
       Some(launch_cmd),
       start_hidden,
+      preloaded_config,
     )
   }
 
@@ -199,11 +202,12 @@ impl ShotifyApp {
     platform_tx: Option<UnboundedSender<PlatformCommand>>,
     pending_launch_cmd: Option<LaunchCommand>,
     window_hidden: bool,
+    preloaded_config: (Config, Vec<Preset>, Option<LegacyImportReport>),
   ) -> Self {
-    let (config, user_presets, migration_report) = load_or_initialize_config();
+    let (config, user_presets, migration_report) = preloaded_config;
     let algorithm_presets = generate_algorithm_gradients();
     let auto_presets = generate_auto_gradients(&[], 0);
-    let system_wallpapers = list_system_wallpapers_from_paths(&default_os_wallpaper_roots(), &[], 56);
+    let system_wallpapers = Vec::new();
 
     let mut options = EditorOptions {
       padding_size: 32.0,
@@ -286,6 +290,7 @@ impl ShotifyApp {
       settings_open: false,
       is_exporting: false,
       main_window_id: None,
+      platform_services_initialized: false,
       has_been_focused: false,
       window_hidden,
       window_maximized: false,
@@ -386,15 +391,6 @@ impl ShotifyApp {
     }
   }
 
-  pub fn load_wallpaper_if_needed(&mut self, path: &PathBuf) {
-    if self.loaded_wallpapers.contains_key(path) {
-      return;
-    }
-    if let Ok(dyn_img) = image::open(path) {
-      self.loaded_wallpapers.insert(path.clone(), dyn_img.to_rgba8());
-    }
-  }
-
   pub fn sync_background_to_options(&mut self) {
     match &self.background_selection {
       BackgroundSelection::Gradient { theme, .. } => {
@@ -405,9 +401,7 @@ impl ShotifyApp {
         self.options.background_type = "blobGradient".to_string();
         self.options.blob_gradient = config.clone();
       }
-      BackgroundSelection::Wallpaper { file_path, .. } => {
-        let p = file_path.clone();
-        self.load_wallpaper_if_needed(&p);
+      BackgroundSelection::Wallpaper { .. } => {
         self.options.background_type = "wallpaper".to_string();
       }
       BackgroundSelection::SolidColor { hex } => {
