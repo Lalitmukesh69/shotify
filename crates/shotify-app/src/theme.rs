@@ -1,9 +1,7 @@
 use iced::border::Radius;
 use iced::overlay::menu;
-use iced::widget::{
-  button, checkbox, container, pick_list, scrollable, slider, svg, text_input,
-};
-use iced::{Border, Color, Shadow, Theme, Vector};
+use iced::widget::{button, checkbox, container, pick_list, scrollable, slider, text_input};
+use iced::{Border, Color, Theme};
 
 /// UI theme appearance for the native Shotify application.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -183,11 +181,7 @@ pub fn chrome_sidebar_style(mode: ThemeMode) -> impl Fn(&Theme) -> container::St
         width: 1.0,
         radius: Radius::from(18.0),
       },
-      shadow: Shadow {
-        color: Color::from_rgba(0.0, 0.0, 0.0, 0.28),
-        offset: Vector::new(0.0, 4.0),
-        blur_radius: 12.0,
-      },
+      ..Default::default()
     }
   }
 }
@@ -247,11 +241,7 @@ pub fn floating_panel_style(mode: ThemeMode, radius: f32) -> impl Fn(&Theme) -> 
         width: 1.0,
         radius: Radius::from(radius),
       },
-      shadow: Shadow {
-        color: Color::from_rgba(0.0, 0.0, 0.0, 0.35),
-        offset: Vector::new(0.0, 4.0),
-        blur_radius: 14.0,
-      },
+      ..Default::default()
     }
   }
 }
@@ -271,11 +261,7 @@ pub fn empty_card_style(mode: ThemeMode) -> impl Fn(&Theme) -> container::Style 
         width: 1.0,
         radius: Radius::from(24.0),
       },
-      shadow: Shadow {
-        color: Color::from_rgba(0.0, 0.0, 0.0, 0.32),
-        offset: Vector::new(0.0, 24.0),
-        blur_radius: 48.0,
-      },
+      ..Default::default()
     }
   }
 }
@@ -291,15 +277,11 @@ pub fn modal_panel_style(mode: ThemeMode, radius: f32) -> impl Fn(&Theme) -> con
       background: Some(bg.into()),
       text_color: Some(t.text_primary),
       border: Border {
-        color: t.border,
+        color: t.border_strong,
         width: 1.0,
         radius: Radius::from(radius),
       },
-      shadow: Shadow {
-        color: Color::from_rgba(0.0, 0.0, 0.0, 0.62),
-        offset: Vector::new(0.0, 24.0),
-        blur_radius: 60.0,
-      },
+      ..Default::default()
     }
   }
 }
@@ -378,11 +360,7 @@ pub fn toast_style(
         width: 1.0,
         radius: Radius::from(10.0),
       },
-      shadow: Shadow {
-        color: Color::from_rgba(0.0, 0.0, 0.0, 0.35),
-        offset: Vector::new(0.0, 10.0),
-        blur_radius: 28.0,
-      },
+      ..Default::default()
     }
   }
 }
@@ -398,11 +376,7 @@ pub fn tooltip_container_style(mode: ThemeMode) -> impl Fn(&Theme) -> container:
         width: 1.0,
         radius: Radius::from(6.0),
       },
-      shadow: Shadow {
-        color: Color::from_rgba(0.0, 0.0, 0.0, 0.45),
-        offset: Vector::new(0.0, 4.0),
-        blur_radius: 12.0,
-      },
+      ..Default::default()
     }
   }
 }
@@ -825,10 +799,6 @@ pub fn pick_list_menu_style(mode: ThemeMode) -> impl Fn(&Theme) -> menu::Style {
       selected_background: t.accent_purple.into(),
     }
   }
-}
-
-pub fn svg_tint_style(color: Color) -> impl Fn(&Theme, svg::Status) -> svg::Style {
-  move |_, _| svg::Style { color: Some(color) }
 }
 
 /// Razor-thin 2.5px vertical scrollbar tucked 3px inside the panel edge.
