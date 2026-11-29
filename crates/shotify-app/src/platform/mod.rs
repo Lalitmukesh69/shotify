@@ -1,4 +1,5 @@
 pub mod autostart;
+pub mod fonts;
 pub mod shortcuts;
 pub mod single_instance;
 pub mod tray;
@@ -19,6 +20,7 @@ pub enum PlatformCommand {
     backend: GlobalShortcutBackend,
     portal_active: bool,
   },
+  TrayAvailabilityChanged(bool),
 }
 
 /// Active global-shortcut backend detected for this OS/session.
