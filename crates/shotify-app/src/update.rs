@@ -10,8 +10,9 @@ use shotify_annotate::{
   SelectedAnnotation,
 };
 use shotify_core::{
-  clamp_transform_to_container, compose_screenshot_scene, DragContainerBounds, GradientPreset,
-  Point2D, RectF, RenderQuality, SystemWallpaperItem,
+  clamp_transform_to_container, compose_screenshot_scene, default_os_wallpaper_roots,
+  list_system_wallpapers_from_paths, DragContainerBounds, GradientPreset, Point2D, RectF,
+  RenderQuality, SystemWallpaperItem,
 };
 use shotify_export::{
   apply_scene_watermark, build_default_export_file_name, execute_export, EncodeOptions,
@@ -88,6 +89,42 @@ fn rasterize_auto_thumbs_task(presets: Vec<GradientPreset>) -> Task<Message> {
       .unwrap_or_default()
     },
     Message::AutoThumbsGenerated,
+  )
+}
+
+fn discover_system_wallpapers_task() -> Task<Message> {
+  Task::perform(
+    async move {
+      tokio::task::spawn_blocking(|| {
+        list_system_wallpapers_from_paths(&default_os_wallpaper_roots(), &[], 56)
+      })
+      .await
+      .unwrap_or_default()
+    },
+    Message::SystemWallpapersDiscovered,
+  )
+}
+
+fn load_active_wallpaper_if_needed_task(app: &mut ShotifyApp) -> Task<Message> {
+  let BackgroundSelection::Wallpaper { file_path, .. } = &app.background_selection else {
+    return Task::none();
+  };
+  if app.loaded_wallpapers.contains_key(file_path) {
+    app.loading_wallpaper = false;
+    return Task::none();
+  }
+  app.loading_wallpaper = true;
+  let path_for_task = file_path.clone();
+  Task::perform(
+    async move {
+      let p = path_for_task.clone();
+      let res = tokio::task::spawn_blocking(move || load_image_from_path(&p))
+        .await
+        .map_err(|e| format!("Wallpaper worker error: {e}"))
+        .and_then(|inner| inner);
+      (path_for_task, res)
+    },
+    |(p, res)| Message::WallpaperLoaded(p, res),
   )
 }
 
@@ -589,7 +626,14 @@ impl ShotifyApp {
   pub fn update_msg(app: &mut ShotifyApp, message: Message) -> Task<Message> {
     match message {
       Message::InitializePlatformServices => {
+        if app.platform_services_initialized {
+          return Task::none();
+        }
+        app.platform_services_initialized = true;
+
         if let Some(tx) = app.platform_tx.clone() {
+          crate::platform::tray::ensure_tray_initialized_async(tx.clone());
+          crate::platform::fonts::schedule_deferred_system_font_refresh();
           let mut ctrl = GlobalShortcutController::new(tx.clone());
           match ctrl.sync(&app.config.shortcuts) {
             Ok(true) => {
@@ -614,9 +658,10 @@ impl ShotifyApp {
         }
 
         let mut startup_tasks = vec![
+          discover_system_wallpapers_task(),
           rasterize_algorithm_thumbs_task(app.algorithm_presets.clone()),
           rasterize_auto_thumbs_task(app.auto_presets.clone()),
-          load_system_wallpaper_thumbs_task(app.system_wallpapers.clone()),
+          load_active_wallpaper_if_needed_task(app),
         ];
 
         match app.pending_launch_cmd.take() {
@@ -635,13 +680,17 @@ impl ShotifyApp {
       Message::WindowOpened(id) => {
         app.main_window_id = Some(id);
         let dark_mode = app.theme_mode() == ThemeMode::Dark;
-        Task::batch([
+        let mut tasks = vec![
           window::run_with_handle(id, move |handle| {
             vibrancy::apply_vibrancy_to_handle(handle, dark_mode);
           })
           .discard(),
           window::get_maximized(id).map(Message::WindowMaximizedQueried),
-        ])
+        ];
+        if !app.platform_services_initialized {
+          tasks.push(ShotifyApp::update_msg(app, Message::InitializePlatformServices));
+        }
+        Task::batch(tasks)
       }
       Message::WindowResized(id, _size) => {
         app.main_window_id = Some(id);
@@ -734,6 +783,10 @@ impl ShotifyApp {
         } => {
           app.platform_caps.global_shortcuts_mode = backend;
           app.platform_caps.portal_session_active = portal_active;
+          Task::none()
+        }
+        PlatformCommand::TrayAvailabilityChanged(available) => {
+          app.platform_caps.tray_available = available;
           Task::none()
         }
       },
@@ -906,6 +959,10 @@ impl ShotifyApp {
       }
 
       // Thumbnail cache & color picker popovers
+      Message::SystemWallpapersDiscovered(items) => {
+        app.system_wallpapers = items.clone();
+        load_system_wallpaper_thumbs_task(items)
+      }
       Message::GradientThumbsGenerated(thumbs) => {
         app.gradient_thumbs = thumbs;
         Task::none()
@@ -1013,26 +1070,13 @@ impl ShotifyApp {
           file_path: path.clone(),
           name,
         };
+        app.sync_background_to_options();
         if app.loaded_wallpapers.contains_key(&path) {
           app.loading_wallpaper = false;
-          app.sync_background_to_options();
           app.save_config();
           return trigger_scene_render(app);
         }
-        app.loading_wallpaper = true;
-        app.options.background_type = "wallpaper".to_string();
-        let path_for_task = path.clone();
-        Task::perform(
-          async move {
-            let p = path_for_task.clone();
-            let res = tokio::task::spawn_blocking(move || load_image_from_path(&p))
-              .await
-              .map_err(|e| format!("Wallpaper worker error: {e}"))
-              .and_then(|inner| inner);
-            (path_for_task, res)
-          },
-          |(p, res)| Message::WallpaperLoaded(p, res),
-        )
+        load_active_wallpaper_if_needed_task(app)
       }
       Message::WallpaperLoaded(path, Ok(img)) => {
         app.loading_wallpaper = false;
@@ -1519,7 +1563,10 @@ impl ShotifyApp {
           app.active_preset_id = builtin.id;
           app.apply_snapshot(&builtin.snapshot);
           app.save_config();
-          return trigger_scene_render(app);
+          return Task::batch([
+            trigger_scene_render(app),
+            load_active_wallpaper_if_needed_task(app),
+          ]);
         }
         if let Some(preset) = app
           .user_presets
@@ -1530,7 +1577,10 @@ impl ShotifyApp {
           app.active_preset_id = preset.id.clone();
           app.apply_snapshot(&preset.snapshot);
           app.save_config();
-          return trigger_scene_render(app);
+          return Task::batch([
+            trigger_scene_render(app),
+            load_active_wallpaper_if_needed_task(app),
+          ]);
         }
         Task::none()
       }
@@ -1994,5 +2044,26 @@ mod tests {
     let _ = ShotifyApp::update_msg(&mut app, Message::WindowTitleBarPressed);
     assert!(app.last_titlebar_press.is_none());
     assert!(app.window_maximized);
+  }
+
+  #[test]
+  fn startup_defers_wallpapers_and_updates_tray_status_async() {
+    let mut app = ShotifyApp::new();
+    assert!(app.system_wallpapers.is_empty());
+    assert!(!app.platform_services_initialized);
+    assert!(!app.platform_caps.tray_available);
+
+    let _ = ShotifyApp::update_msg(
+      &mut app,
+      Message::PlatformCommandReceived(crate::platform::PlatformCommand::TrayAvailabilityChanged(true)),
+    );
+    assert!(app.platform_caps.tray_available);
+
+    let items = vec![shotify_core::SystemWallpaperItem {
+      name: "Sample".into(),
+      file_path: "/nonexistent/sample.png".into(),
+    }];
+    let _ = ShotifyApp::update_msg(&mut app, Message::SystemWallpapersDiscovered(items));
+    assert_eq!(app.system_wallpapers.len(), 1);
   }
 }
