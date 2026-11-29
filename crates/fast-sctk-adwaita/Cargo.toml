@@ -1,0 +1,14 @@
+[package]
+name = "sctk-adwaita"
+version = "0.10.1"
+edition = "2021"
+license = "MIT"
+description = "Lightweight zero-subprocess fallback CSD frame shim for borderless Wayland windows"
+
+[dependencies]
+smithay-client-toolkit = { version = "0.19.0", default-features = false }
+
+[features]
+ab_glyph = []
+crossfont = []
+default = []
