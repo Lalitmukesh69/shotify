@@ -21,13 +21,13 @@ use crate::platform::single_instance::{
   acquire_or_forward_at, default_ipc_endpoint_path, parse_cli_launch_command,
   should_allow_multiple, start_hidden_flag, LaunchCommand, SingleInstanceOutcome,
 };
-use crate::platform::tray::initialize_tray;
+use crate::platform::tray::{initialize_global_tray, shutdown_global_tray};
 use crate::platform::PlatformCommand;
 use crate::state::{ShotifyApp, ViewMode};
 use crate::views::capture_overlay::capture_overlay_view;
 use crate::views::editor::editor_view;
 
-static RUST_APP_ICON_PNG: &[u8] = include_bytes!("../../../assets/icons/128x128@2x.png");
+static RUST_APP_ICON_PNG: &[u8] = include_bytes!("../../../assets/icons/64x64.png");
 
 static PLATFORM_CMD_RX: OnceLock<Mutex<Option<mpsc::UnboundedReceiver<PlatformCommand>>>> =
   OnceLock::new();
@@ -100,14 +100,11 @@ fn listen_normal_events(
   status: iced::event::Status,
   window_id: window::Id,
 ) -> Option<Message> {
-  if let Some(msg) = map_window_event(event.clone(), window_id) {
-    return Some(msg);
-  }
   match event {
     iced::Event::Keyboard(kb_ev) if status == iced::event::Status::Ignored => {
       Some(Message::KeyboardEvent(kb_ev))
     }
-    _ => None,
+    other => map_window_event(other, window_id),
   }
 }
 
@@ -116,12 +113,9 @@ fn listen_all_events(
   _status: iced::event::Status,
   window_id: window::Id,
 ) -> Option<Message> {
-  if let Some(msg) = map_window_event(event.clone(), window_id) {
-    return Some(msg);
-  }
   match event {
     iced::Event::Keyboard(kb_ev) => Some(Message::KeyboardEvent(kb_ev)),
-    _ => None,
+    other => map_window_event(other, window_id),
   }
 }
 
@@ -164,15 +158,33 @@ pub fn main() -> iced::Result {
     }
   };
 
+  // Pre-warm cosmic-text FontSystem single-threaded from a minimal 2-3 font boot cache
+  // (and restore FONTCONFIG_FILE immediately) before launching GTK/tokio worker threads.
+  crate::platform::fonts::prewarm_boot_fonts_single_threaded();
+
+  let _ = std::thread::Builder::new()
+    .name("shotify-icon-prewarm".to_string())
+    .spawn(crate::widgets::icons::prewarm_static_handles);
+
+  struct GlobalTrayGuard;
+  impl Drop for GlobalTrayGuard {
+    fn drop(&mut self) {
+      shutdown_global_tray();
+    }
+  }
+  let _tray_guard = GlobalTrayGuard;
+
   let _ = PLATFORM_CMD_RX.set(Mutex::new(Some(platform_rx)));
 
-  let tray_holder = initialize_tray(platform_tx.clone());
-  let tray_available = tray_holder.available;
-
-  let (pre_cfg, _, _) = load_or_initialize_config();
-  let start_hidden = launch_cmd == LaunchCommand::Show
-    && tray_available
-    && (cli_start_hidden || pre_cfg.general.hide_window_on_launch);
+  let preloaded_config = load_or_initialize_config();
+  let wants_hidden_start = launch_cmd == LaunchCommand::Show
+    && (cli_start_hidden || preloaded_config.0.general.hide_window_on_launch);
+  let tray_available = if wants_hidden_start {
+    initialize_global_tray(platform_tx.clone(), true)
+  } else {
+    false
+  };
+  let start_hidden = wants_hidden_start && tray_available;
 
   let mut win = window::Settings {
     size: Size::new(1280.0, 800.0),
@@ -193,7 +205,18 @@ pub fn main() -> iced::Result {
     .window(win)
     .exit_on_close_request(false)
     .run_with(move || {
-      let app = ShotifyApp::boot(tray_available, platform_tx, launch_cmd, start_hidden);
-      (app, Task::done(Message::InitializePlatformServices))
+      let app = ShotifyApp::boot(
+        tray_available,
+        platform_tx,
+        launch_cmd,
+        start_hidden,
+        preloaded_config,
+      );
+      let init_task = if start_hidden {
+        Task::done(Message::InitializePlatformServices)
+      } else {
+        Task::none()
+      };
+      (app, init_task)
     })
 }
