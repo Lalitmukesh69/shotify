@@ -1,7 +1,7 @@
 # shotify
 
 <p align="center">
-  <img src="./ui/shotstylelogo.svg" width="160" alt="shotify logo">
+  <img src="./assets/logo-rust.svg" width="160" alt="shotify logo">
 </p>
 
 <p align="center">
@@ -128,7 +128,7 @@ shotify is built to work reliably across modern Linux desktop setups:
 
 - **Wayland Compositors:** Tested on Hyprland, Sway, Niri, GNOME Wayland, and KDE Plasma 6.
 - **Capture Backends:** Uses `grim` + `slurp` for interactive region selection when available. Falls back to XDG Desktop Portal via `ashpd` on GNOME/KDE, with X11 fallback when running under an X session.
-- **Clipboard Management:** Wayland clipboard operations run through `wl-copy` to preserve image MIME types across Wayland client boundaries, falling back to Tauri's internal clipboard under X11.
+- **Clipboard Management:** Wayland clipboard operations run through `wl-copy` and `arboard` (`wayland-data-control`) to preserve image MIME types across Wayland client boundaries, falling back to `arboard` under X11.
 
 ---
 
@@ -136,53 +136,50 @@ shotify is built to work reliably across modern Linux desktop setups:
 
 ### 1. Prerequisites
 
-- **Node.js:** 18 or higher with `npm`
-- **Rust:** Stable toolchain via [rustup.rs](https://rustup.rs/)
+- **Rust:** Stable toolchain (`1.87+`) via [rustup.rs](https://rustup.rs/)
 
-System libraries required by Tauri on Linux:
+System libraries required on Linux:
 
 ```bash
 # Debian / Ubuntu
 sudo apt update && sudo apt install -y \
-  build-essential curl wget file libssl-dev \
-  libgtk-3-dev libwebkit2gtk-4.1-dev \
-  libayatana-appindicator3-dev librsvg2-dev \
+  pkg-config build-essential libssl-dev \
+  libgtk-3-dev libayatana-appindicator3-dev \
+  libdbus-1-dev libx11-dev libxcb1-dev libxrandr-dev \
   grim slurp wl-clipboard
 
 # Fedora
 sudo dnf install -y \
-  webkit2gtk4.1-devel openssl-devel curl wget file \
-  libappindicator-gtk3-devel librsvg2-devel \
+  pkg-config openssl-devel \
+  gtk3-devel libappindicator-gtk3-devel \
+  dbus-devel libX11-devel libxcb-devel libXrandr-devel \
   grim slurp wl-clipboard
 ```
 
 On macOS, install the Xcode Command Line Tools (`xcode-select --install`).  
-On Windows, install the C++ build tools from Microsoft Visual Studio and the WebView2 runtime.
+On Windows, install the C++ build tools from Microsoft Visual Studio.
 
-### 2. Development
+### 2. Development & Testing
 
 ```bash
 # Clone the repository
 git clone https://github.com/Lalitmukesh69/shotify.git
 cd shotify
 
-# Install dependencies
-npm install
+# Run the native Rust desktop app
+cargo run -p shotify-app
 
-# Start Vite and the Tauri application in dev mode
-npm run dev
-
-# Run unit and integration tests
-npm test
+# Run all workspace tests
+cargo test --workspace
 ```
 
-### 3. Production Build
+### 3. Release Build
 
 ```bash
-npm run tauri:build
+cargo build --release -p shotify-app
 ```
 
-Compiled bundles will be generated under `src-tauri/target/release/bundle/`.
+The compiled binary will be generated at `target/release/shotify-rust` (`shotify-rust.exe` on Windows).
 
 ---
 
@@ -190,14 +187,20 @@ Compiled bundles will be generated under `src-tauri/target/release/bundle/`.
 
 ```text
 shotify/
-├── components/          # React dialogs and modal components
-├── docs/media/          # Screenshots, diagrams, and demo assets
-├── platform/            # Platform setup scripts (Linux Wayland, macOS, Windows)
-├── src-tauri/           # Rust backend (Tauri v2 core, shortcuts, capture logic)
-├── tests/               # Vitest unit test suite (72+ tests)
-├── ui/                  # React canvas frontend (Vite)
-└── .github/workflows/   # CI tests and release builds
+├── assets/                   # Embedded fonts, icons, thumbnails, and brand SVG
+├── crates/
+│   ├── shotify-core/         # Scene compositor, gradients, shadows, perspective, layout
+│   ├── shotify-annotate/     # Freehand, shapes, step badges, text layout, hit-testing
+│   ├── shotify-export/       # Rasterization, PNG/JPEG/WebP encoding, clipboard & output
+│   ├── shotify-app/          # Native Iced GUI app, views, widgets, OS integrations
+│   └── fast-sctk-adwaita/    # Lightweight Wayland CSD shim patched into iced
+├── docs/                     # Architecture notes and media assets
+├── .github/workflows/        # Rust CI checks and cross-platform release builds
+├── Cargo.toml                # Cargo workspace manifest
+└── Cargo.lock
 ```
+
+> The earlier Tauri v2 + React/Vite codebase is preserved on the `legacy-tauri` branch, and the static product site lives on `gh-pages`.
 
 ---
 

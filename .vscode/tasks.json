@@ -2,23 +2,36 @@
 	"version": "2.0.0",
 	"tasks": [
 		{
-			"label": "dev",
+			"label": "run",
 			"type": "shell",
-			"command": "npm run tauri:dev",
-			"isBackground": true,
-			"problemMatcher": []
+			"command": "cargo run -p shotify-app",
+			"problemMatcher": ["$rustc"]
 		},
 		{
 			"label": "build",
 			"type": "shell",
-			"command": "npm run build",
-			"isBackground": false
+			"command": "cargo build --workspace",
+			"group": {
+				"kind": "build",
+				"isDefault": true
+			},
+			"problemMatcher": ["$rustc"]
+		},
+		{
+			"label": "build (release)",
+			"type": "shell",
+			"command": "cargo build --release -p shotify-app",
+			"problemMatcher": ["$rustc"]
 		},
 		{
 			"label": "test",
 			"type": "shell",
-			"command": "npm test",
-			"isBackground": false
+			"command": "cargo test --workspace",
+			"group": {
+				"kind": "test",
+				"isDefault": true
+			},
+			"problemMatcher": ["$rustc"]
 		}
 	]
 }

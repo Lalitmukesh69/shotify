@@ -5,7 +5,6 @@ members = [
   "crates/shotify-annotate",
   "crates/shotify-export",
   "crates/shotify-app",
-  "src-tauri",
 ]
 
 [workspace.package]

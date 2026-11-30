@@ -244,17 +244,17 @@ pub fn vector_icon<'a, Message: 'a>(
     .into()
 }
 
-// Official shadow & OS mockup thumbnails matching `ui/src/Sidebar.jsx` and `ui/src/App.jsx`.
-const SHADOW_HUG_BYTES: &[u8] = include_bytes!("../../../../ui/Hugshadowthumb.png");
-const SHADOW_HEAVY_BYTES: &[u8] = include_bytes!("../../../../ui/Heavyshadowthumb.png");
-const SHADOW_AMBIENT_BYTES: &[u8] = include_bytes!("../../../../ui/Ambientshadowthumb.png");
-const SHADOW_CUSTOM_BYTES: &[u8] = include_bytes!("../../../../ui/customshadowthumb.png");
+// Shadow & OS mockup thumbnails embedded from assets/thumbnails/.
+const SHADOW_HUG_BYTES: &[u8] = include_bytes!("../../../../assets/thumbnails/Hugshadowthumb.png");
+const SHADOW_HEAVY_BYTES: &[u8] = include_bytes!("../../../../assets/thumbnails/Heavyshadowthumb.png");
+const SHADOW_AMBIENT_BYTES: &[u8] = include_bytes!("../../../../assets/thumbnails/Ambientshadowthumb.png");
+const SHADOW_CUSTOM_BYTES: &[u8] = include_bytes!("../../../../assets/thumbnails/customshadowthumb.png");
 
-const MOCKUP_MAC_LIGHT_BYTES: &[u8] = include_bytes!("../../../../ui/os-mockup-mac-1-thumb.png");
-const MOCKUP_MAC_DARK_BYTES: &[u8] = include_bytes!("../../../../ui/os-mockup-mac-2-thumb.png");
-const MOCKUP_WIN_LIGHT_BYTES: &[u8] = include_bytes!("../../../../ui/os-mockup-win-2-thumb.png");
-const MOCKUP_WIN_DARK_BYTES: &[u8] = include_bytes!("../../../../ui/os-mockup-win-1-thumb.png");
-const MOCKUP_SAFARI_DARK_BYTES: &[u8] = include_bytes!("../../../../ui/os-mockup-safari-1-thumb.png");
+const MOCKUP_MAC_LIGHT_BYTES: &[u8] = include_bytes!("../../../../assets/thumbnails/os-mockup-mac-1-thumb.png");
+const MOCKUP_MAC_DARK_BYTES: &[u8] = include_bytes!("../../../../assets/thumbnails/os-mockup-mac-2-thumb.png");
+const MOCKUP_WIN_LIGHT_BYTES: &[u8] = include_bytes!("../../../../assets/thumbnails/os-mockup-win-2-thumb.png");
+const MOCKUP_WIN_DARK_BYTES: &[u8] = include_bytes!("../../../../assets/thumbnails/os-mockup-win-1-thumb.png");
+const MOCKUP_SAFARI_DARK_BYTES: &[u8] = include_bytes!("../../../../assets/thumbnails/os-mockup-safari-1-thumb.png");
 
 fn decode_static_thumb(bytes: &'static [u8]) -> ImageHandle {
   match image::load_from_memory(bytes) {
