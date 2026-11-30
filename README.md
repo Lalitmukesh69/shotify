@@ -192,25 +192,25 @@ Compiled bundles will be generated under `src-tauri/target/release/bundle/`.
 shotify/
 ├── components/          # React dialogs and modal components
 ├── docs/media/          # Screenshots, diagrams, and demo assets
-├── landing/             # Static product website hosted on GitHub Pages
 ├── platform/            # Platform setup scripts (Linux Wayland, macOS, Windows)
 ├── src-tauri/           # Rust backend (Tauri v2 core, shortcuts, capture logic)
 ├── tests/               # Vitest unit test suite (72+ tests)
 ├── ui/                  # React canvas frontend (Vite)
-└── .github/workflows/   # CI tests, GitHub Pages deploy, and release builds
+└── .github/workflows/   # CI tests and release builds
 ```
 
 ---
 
 ## Landing Page
 
-The product landing page lives in the [`landing/`](./landing/) folder and is deployed automatically to GitHub Pages:
+The product landing page lives on the `gh-pages` branch and is hosted on GitHub Pages:
 
 **[https://lalitmukesh69.github.io/shotify/](https://lalitmukesh69.github.io/shotify/)**
 
 To test it locally:
 ```bash
-python3 -m http.server 4173 --directory landing
+git checkout gh-pages
+python3 -m http.server 4173
 ```
 Open `http://localhost:4173` in your browser.
 
