@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy | shotify</title>
+  <meta name="description" content="Read how shotify treats data, privacy, and security: 100 percent local processing, zero telemetry, and zero remote tracking.">
+  <meta name="robots" content="index, follow">
+
+  <link rel="icon" type="image/svg+xml" href="../images/shotstylelogo.svg">
+  <link rel="apple-touch-icon" href="../images/app-icon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-base: #000000;
+      --surface-1: #181818;
+      --surface-2: #1F1F1F;
+      --surface-3: #272727;
+      --surface-hover: #313131;
+      --border-card: #272727;
+      --text-primary: #FFFFFF;
+      --text-secondary: #9B9B9B;
+      --text-muted: #606266;
+      --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Geist Mono', monospace;
+      --ease-base: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 80px 24px;
+      width: 100%;
+    }
+
+    .back-nav {
+      margin-bottom: 40px;
+    }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      transition: color 300ms var(--ease-base);
+    }
+    .back-link:hover {
+      color: var(--text-primary);
+    }
+
+    h1 {
+      font-size: 48px;
+      line-height: 48px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      margin-bottom: 12px;
+      background: linear-gradient(90deg, #FFFFFF 0%, #9B9B9B 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-wrap: balance;
+    }
+
+    .updated-date {
+      color: var(--text-muted);
+      font-size: 14px;
+      margin-bottom: 40px;
+      font-family: var(--font-mono);
+    }
+
+    .policy-content {
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    .policy-block {
+      background-color: var(--surface-1);
+      border: 1px solid var(--border-card);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .policy-block h2 {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .policy-block p {
+      color: var(--text-secondary);
+      font-size: 14px;
+      line-height: 22px;
+      text-wrap: pretty;
+    }
+
+    footer {
+      border-top: 1px solid var(--border-card);
+      padding: 24px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="back-nav">
+      <a href="../" class="back-link">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        Back to shotify home
+      </a>
+    </div>
+
+    <h1>Privacy Policy</h1>
+    <div class="updated-date">Last updated: March 2026</div>
+
+    <div class="policy-content">
+      <section class="policy-block">
+        <h2>Local First Architecture</h2>
+        <p>
+          shotify is built as a desktop first application. When you take a screenshot, import an image, or apply styling options, all processing is carried out exclusively on your local computer.
+        </p>
+      </section>
+
+      <section class="policy-block">
+        <h2>Zero Data Transmission</h2>
+        <p>
+          shotify does not collect, transmit, store, or sell any personal data, screenshots, or metadata. There are no remote telemetry collectors, user identifiers, tracking pixels, or third party analytics scripts embedded inside the desktop application.
+        </p>
+      </section>
+
+      <section class="policy-block">
+        <h2>System Permissions</h2>
+        <p>
+          On macOS and Windows, screen capture capabilities require operating system authorization. These permissions are utilized strictly to obtain user requested window or region frames and are never shared.
+        </p>
+      </section>
+
+      <section class="policy-block">
+        <h2>Website Policy</h2>
+        <p>
+          The shotify landing site is hosted via GitHub Pages. Standard server connection logs may be recorded by the hosting provider according to GitHub terms of service. No tracking cookies or advertising networks are used.
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <p>© 2026 shotify contributors · Open source under GNU GPL 3.0</p>
+  </footer>
+</body>
+</html>
